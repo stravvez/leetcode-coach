@@ -1,4 +1,5 @@
 import type { SubmissionMessage, Turn } from "../shared/protocol";
+import { splitTag } from "../shared/tag";
 import type { DetectedSubmission, SubmissionContext } from "../shared/types";
 import { ask, AskError } from "./ask";
 import { loadContext } from "./leetcode";
@@ -49,9 +50,18 @@ async function review(submission: DetectedSubmission): Promise<void> {
   panel.setTitle(problem.title);
   panel.setStatus(verdict.status + tests, verdict.accepted ? "good" : "bad");
 
-  conversation = { context, turns: [], abort: current };
-  if (await answer(conversation, [])) {
-    panel.setSolutionLabel(verdict.accepted ? "Show optimal solution" : "Show solution");
+  const chat: Conversation = { context, turns: [], abort: current };
+  conversation = chat;
+  if (await answer(chat, [])) {
+    const { optimal } = splitTag(chat.turns[0]!.text, true).tag;
+    if (!verdict.accepted) {
+      panel.setSolutionLabel("Show solution");
+    } else if (optimal) {
+      panel.setStatus("Accepted, optimal approach", "good");
+    } else {
+      if (optimal === false) panel.setStatus("Accepted, but there is a better approach", "good");
+      panel.setSolutionLabel("Show optimal solution");
+    }
   }
 }
 
@@ -66,8 +76,14 @@ async function answer(chat: Conversation, question: Turn[]): Promise<boolean> {
   const { signal } = chat.abort;
   panel.setChatEnabled(false);
   const view = panel.addAnswer();
+  // Only the review, which has no question before it, starts with a tag line.
+  const visible = (text: string, finished: boolean) =>
+    question.length === 0 ? splitTag(text, finished).body : text;
   try {
-    const text = await ask(chat.context, [...chat.turns, ...question], signal, (soFar) => view.setText(soFar));
+    const text = await ask(chat.context, [...chat.turns, ...question], signal, (soFar) =>
+      view.setText(visible(soFar, false)),
+    );
+    view.setText(visible(text, true));
     chat.turns.push(...question, { role: "model", text });
     panel.setChatEnabled(true);
     return true;

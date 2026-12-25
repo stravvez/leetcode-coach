@@ -156,6 +156,7 @@ export class AnswerView {
   }
 
   setText(text: string): void {
+    if (text === this.text) return;
     this.text = text;
     if (this.scheduled) return;
     // Pieces can arrive faster than the screen refreshes, so draw once per frame.

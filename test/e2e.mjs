@@ -60,7 +60,7 @@ const server = createServer(async (req, res) => {
     );
   }
   if (url.pathname === "/graphql/") {
-    return json({ data: { question: { title: "Two Sum", difficulty: "Easy", content: "<p>n &lt;= 10<sup>4</sup></p>" } } });
+    return json({ data: { question: { title: JSON.parse(body).variables.titleSlug === "two-sum" ? "Two Sum" : "Three Sum", difficulty: "Easy", content: "<p>n &lt;= 10<sup>4</sup></p>" } } });
   }
   if (url.pathname.includes(":streamGenerateContent")) {
     const request = JSON.parse(body);
@@ -70,8 +70,11 @@ const server = createServer(async (req, res) => {
     }
     res.writeHead(200, { "content-type": "text/event-stream" });
     const last = request.contents.at(-1).parts[0].text;
-    const reply = request.contents.length === 1
-      ? "### What went wrong\nYou reuse index `i`.\n\n### Hints\n1. Look at **the inner loop**.\n2. Where does `j` start?\n"
+    const isAccepted = request.systemInstruction.parts[0].text.includes("### Complexity");
+    const reply = request.contents.length === 1 && isAccepted
+      ? "OPTIMAL: no\n\n### Verdict\nA hash map is faster.\n"
+      : request.contents.length === 1
+      ? "MISTAKE: off-by-one\n\n### What went wrong\nYou reuse index `i`.\n\n### Hints\n1. Look at **the inner loop**.\n2. Where does `j` start?\n"
       : `Answer to: ${last}\n\n\`\`\`cpp\nfor (int j = i + 1; j < n; ++j) {}\n\`\`\`\n`;
     for (let i = 0; i < reply.length; i += 9) {
       res.write(`data: ${JSON.stringify({ candidates: [{ content: { parts: [{ text: reply.slice(i, i + 9) }] } }] })}\r\n\r\n`);
@@ -154,6 +157,7 @@ try {
   assert.ok(!first.url.includes(KEY), "key must not be in the URL");
   const sent = first.contents[0].parts[0].text;
   for (const part of ["BAD code", "10^4", "[3,3], 6", "[0,1]"]) assert.ok(sent.includes(part), part);
+  assert.ok(!(await panelText()).includes("MISTAKE"));
   await screenshot("review");
   step("reviews a wrong answer with full context");
 
@@ -178,11 +182,23 @@ try {
   step("recovers from a used-up quota and shows the solution");
 
   await submit("GOOD code");
-  await waitFor("Accepted");
+  await waitFor("Accepted, but there is a better approach");
   await waitFor("Show optimal solution");
   assert.ok(!(await panelText()).includes("why?"));
   assert.ok(geminiRequests.at(-1).systemInstruction.parts[0].text.includes("### Complexity"));
   step("starts fresh for an accepted submission");
+
+  await submit("BAD", "/problems/three-sum/submit/");
+  await waitFor("Three Sum");
+  await waitFor("Where does j start?");
+  await enabled();
+  assert.ok(!geminiRequests.at(-1).contents[0].parts[0].text.includes("<past_mistakes>"));
+  await submit("BAD again");
+  await waitFor("Two Sum");
+  await waitFor("Where does j start?");
+  await enabled();
+  assert.ok(geminiRequests.at(-1).contents[0].parts[0].text.includes("off-by-one: Two Sum, Three Sum"));
+  step("remembers a mistake made on two problems");
 
   const before = geminiRequests.length;
   await driver.get(`${ORIGIN}/contest/weekly-contest-1/problems/two-sum/`);

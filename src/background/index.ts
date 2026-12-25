@@ -1,5 +1,8 @@
+import { addToHistory, findPatterns, loadHistory } from "../shared/history";
 import { ASK_PORT, type AnswerMessage, type AskMessage, type SubmissionMessage } from "../shared/protocol";
 import { loadSettings } from "../shared/settings";
+import { splitTag } from "../shared/tag";
+import type { SubmissionContext } from "../shared/types";
 import { SubmissionDetector } from "./detector";
 import { GeminiProvider } from "./gemini";
 import { LlmError } from "./llm";
@@ -74,12 +77,20 @@ async function answer(
   try {
     const { apiKey, model } = await loadSettings();
     if (!apiKey) throw new LlmError("Add your free Gemini API key to get reviews.", true);
+    // Without this submission, or its own review would count as an earlier mistake.
+    const { submissionId } = context.submission;
+    const past = (await loadHistory()).filter((entry) => entry.submissionId !== submissionId);
     const stream = new GeminiProvider(apiKey, model).stream({
       system: systemPrompt(context.verdict),
-      turns: [{ role: "user", text: submissionMessage(context) }, ...turns],
+      turns: [{ role: "user", text: submissionMessage(context, findPatterns(past)) }, ...turns],
       signal,
     });
-    for await (const text of stream) send({ type: "delta", text });
+    let review = "";
+    for await (const text of stream) {
+      review += text;
+      send({ type: "delta", text });
+    }
+    if (turns.length === 0) await remember(context, review);
     send({ type: "done" });
   } catch (error) {
     if (signal.aborted) return;
@@ -91,6 +102,17 @@ async function answer(
       needsSettings: known && error.needsSettings,
     });
   }
+}
+
+function remember({ submission, problem, verdict }: SubmissionContext, review: string): Promise<void> {
+  return addToHistory({
+    submissionId: submission.submissionId,
+    slug: submission.slug,
+    title: problem.title,
+    status: verdict.status,
+    at: Date.now(),
+    ...splitTag(review, true).tag,
+  });
 }
 
 function isContest(originUrl: string | undefined): boolean {
