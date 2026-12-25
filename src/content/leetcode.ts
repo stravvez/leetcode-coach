@@ -4,7 +4,7 @@ const POLL_MS = 1000;
 const MAX_POLLS = 60;
 
 const QUESTION_QUERY = `query coachQuestion($titleSlug: String!) {
-  question(titleSlug: $titleSlug) { title difficulty content topicTags { name } }
+  question(titleSlug: $titleSlug) { title difficulty content }
 }`;
 
 export async function loadContext(
@@ -52,7 +52,6 @@ export function parseProblem(json: any): Problem {
     title: String(question.title ?? ""),
     difficulty: String(question.difficulty ?? ""),
     statement: htmlToText(String(question.content ?? "")),
-    topics: (question.topicTags ?? []).map((tag: { name: string }) => tag.name),
   };
 }
 

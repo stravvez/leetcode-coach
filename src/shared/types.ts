@@ -10,7 +10,6 @@ export interface Problem {
   title: string;
   difficulty: string;
   statement: string;
-  topics: string[];
 }
 
 export interface Verdict {
