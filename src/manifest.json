@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "LeetCode Coach",
+  "version": "0.1.0",
+  "description": "Reviews every LeetCode submission: hints for mistakes, and whether your approach is optimal.",
+  "permissions": ["storage", "webRequest"],
+  "host_permissions": [
+    "https://leetcode.com/*",
+    "https://generativelanguage.googleapis.com/*"
+  ],
+  "background": { "scripts": ["background.js"] },
+  "content_scripts": [
+    { "matches": ["https://leetcode.com/*"], "js": ["content.js"], "run_at": "document_idle" }
+  ],
+  "options_ui": { "page": "options.html", "open_in_tab": true },
+  "action": { "default_title": "LeetCode Coach settings", "default_icon": "icon.svg" },
+  "icons": { "48": "icon.svg", "96": "icon.svg" },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "leetcode-coach@personal.local",
+      "strict_min_version": "142.0",
+      "data_collection_permissions": { "required": ["websiteContent", "authenticationInfo"] }
+    }
+  }
+}

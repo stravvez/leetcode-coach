@@ -1,0 +1,26 @@
+{
+  "name": "leetcode-coach",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Firefox extension that reviews every LeetCode submission",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "web-ext lint --source-dir dist",
+    "start": "npm run build && web-ext run --source-dir dist --start-url https://leetcode.com/problems/two-sum/",
+    "package": "npm run build && web-ext build --source-dir dist --overwrite-dest",
+    "e2e": "node scripts/build.mjs --e2e && node test/e2e.mjs"
+  },
+  "devDependencies": {
+    "@types/firefox-webext-browser": "^143.0.1",
+    "@types/jsdom": "^30.0.0",
+    "esbuild": "^0.28.2",
+    "jsdom": "^31.3.0",
+    "selenium-webdriver": "^4.51.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "web-ext": "^10.10.0"
+  }
+}

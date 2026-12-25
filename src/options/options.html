@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>LeetCode Coach settings</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body { font: 16px/1.5 system-ui, sans-serif; max-width: 36rem; margin: 3rem auto; padding: 0 1rem; }
+      label { display: block; font-weight: 600; margin-top: 1.25rem; }
+      input, select { width: 100%; box-sizing: border-box; padding: 0.5rem; font: inherit; }
+      button { margin-top: 1.25rem; padding: 0.5rem 1rem; font: inherit; }
+      .note { opacity: 0.8; font-size: 0.9rem; }
+    </style>
+  </head>
+  <body>
+    <h1>LeetCode Coach</h1>
+    <section id="access" hidden>
+      <p>Firefox is blocking access to LeetCode or Gemini, so reviews can't run.</p>
+      <button id="grant" type="button">Allow access</button>
+    </section>
+    <form id="form">
+      <label for="key">Gemini API key</label>
+      <input id="key" type="password" autocomplete="off" spellcheck="false" required />
+      <p class="note">
+        Create a free key at
+        <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio</a>.
+        It is stored unencrypted in this Firefox profile and sent only to Google.
+      </p>
+      <label for="model">Model</label>
+      <select id="model"></select>
+      <p class="note">
+        On the free tier, Google may use what is sent (the problem, your code and your
+        chat messages) to improve its products.
+      </p>
+      <button type="submit">Save</button>
+      <p id="status" role="status"></p>
+    </form>
+  </body>
+</html>
